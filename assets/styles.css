@@ -420,7 +420,7 @@ details.faq summary{font-family:var(--font-cond);font-weight:600;text-transform:
 .btn-lg{font-size:1.18rem;padding:1rem 1.7rem}
 
 /* Header: solid cream with a hard ink underline */
-header{background:var(--green);backdrop-filter:none;border-bottom:2.5px solid var(--ink)}
+header{background:#fff;backdrop-filter:none;border-bottom:2.5px solid var(--ink)}
 header.scrolled{box-shadow:0 5px 0 -2px rgba(14,12,11,.14)}
 .brand .mark{width:48px;height:48px}
 .wordmark{color:var(--ink);font-size:1.34rem;letter-spacing:.3px}
@@ -818,12 +818,3 @@ header.scrolled{box-shadow:0 5px 0 -2px rgba(14,12,11,.14)}
 .price-min strong{font-family:var(--font-cond);font-size:2.2rem;line-height:1}
 .price-min p{flex:1 1 260px;margin:0;font-size:.95rem;color:#E9E2D4}
 
-/* Orange header: light text, dark phone/quote button */
-header .wordmark{color:#fff}
-header .wordmark span{color:var(--cream)}
-header .nav-links>a,header .drop-parent{color:#fff}
-header .nav-links a::after{background:#fff}
-header .callnum,header .callnum svg{color:#fff}
-header .btn-amber{background:var(--ink);color:#fff}
-header .btn-amber:hover{background:#2A2523;color:#fff}
-header .burger span{background:#fff}
