@@ -111,6 +111,14 @@
 .hero2-inside{display:flex;align-items:flex-start;gap:9px;max-width:430px;margin-top:1rem;font-weight:600;font-size:1rem;line-height:1.4;color:#F7EFE0}
 .hero2-inside svg{flex:none;width:20px;height:20px;margin-top:1px;fill:none;stroke:#F0672F;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:680px){.hero2-inside{margin-top:.7rem;font-size:.94rem;line-height:1.32}}
+/* Hero: one button in two halves, Call | Text Photos */
+.hero2-split{display:flex;border:2.5px solid var(--ink);border-radius:12px;box-shadow:3px 3px 0 var(--ink);background:var(--cream)}
+.hero2-split .btn{flex:1 1 auto;border:0;border-radius:9px 0 0 9px;box-shadow:none}
+.hero2-split .btn+.btn{border-left:2.5px solid var(--ink);border-radius:0 9px 9px 0}
+.hero2-split .btn:hover,.hero2-split .btn:active{transform:none;box-shadow:none}
+.hero2-split .btn:focus-visible{position:relative;z-index:1}
+@media(max-width:680px){.hero2-split{width:100%}.hero2-split .btn{flex:1 1 0;padding-left:.5rem;padding-right:.5rem}.hero2-num{display:none}}
+@media(max-width:360px){.hero2-split .btn{font-size:1rem;letter-spacing:.02em;gap:.35rem}}
 .hero2-micro a{color:#F7EFE0;text-decoration:underline;text-underline-offset:3px}
 
 /* Header button: only where the desktop nav has room for it */
