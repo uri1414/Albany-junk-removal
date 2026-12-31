@@ -95,6 +95,12 @@
     heavy: { t: 'Heavy construction', d: 'concrete, dirt, brick, roofing' },
     unsure: { t: 'Mixed / not sure' }
   };
+  /* How the picker groups them. Every choice in a group has the same fee; the fees are in LOADS. */
+  var DEBRIS_GROUPS = [
+    ['Light things', ['house', 'furn', 'yard', 'light']],
+    ['Heavy things', ['appl', 'heavy']],
+    ['Both, or not sure', ['unsure']]
+  ];
   var WINDOWS = ['Morning', 'Midday', 'Afternoon', 'Any time'];
   /* Preferences only. We have no calendar here, so never offer dates or imply availability. */
   var PICKUP_DAYS = ['As soon as possible', 'This week', 'Next week', 'Flexible'];
@@ -345,7 +351,7 @@
   function loadPicker(first) {
     return group('Load size', toggle('eq-pill', 'load', 'half', s.load === 'half', LOAD.half) + toggle('eq-pill', 'load', 'full', s.load === 'full', LOAD.full)
       + toggle('eq-pill', 'load', 'unsure', s.load === 'unsure', 'Not sure'), '', first)
-      + group('Type of debris', Object.keys(DEBRIS).map(function (k) { return toggle('eq-pill', 'debris', k, s.debris === k, DEBRIS[k].t + (DEBRIS[k].d ? ': ' + DEBRIS[k].d : '')); }).join(''))
+      + DEBRIS_GROUPS.map(function (g) { return group(g[0], g[1].map(function (k) { return toggle('eq-pill', 'debris', k, s.debris === k, DEBRIS[k].t + (DEBRIS[k].d ? ': ' + DEBRIS[k].d : '')); }).join('')); }).join('')
       + '<p class="eq-help eq-sub">' + (!s.debris ? 'The price depends on the type of debris.'
         : '<b>' + DEBRIS[s.debris].t + ':</b> half trailer ' + loadText('half') + ', full trailer ' + loadText('full') + '. ' + (LOAD_NOTE[s.debris] || 'The price depends on the type of debris.')) + '</p>';
   }
