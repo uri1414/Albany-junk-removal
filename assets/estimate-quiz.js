@@ -18,7 +18,14 @@
     { id: 'matt', g: 'furn', t: 'Mattress alone', one: 'mattress', lo: 125, hi: 125 },
     { id: 'mset', g: 'furn', t: 'Mattress + box spring or frame', one: 'mattress with box spring or frame', lo: 189, hi: 189 }
   ];
-  var LOADS = { appl: [450, 900], house: [400, 800], yard: [400, 800], light: [400, 800] }; /* [half, full] by type of debris. A type with no entry (furniture, heavy, mixed) is priced by quote. */
+  /* Trailer-load fees, [half, full]. Every type of debris shows a figure. */
+  var LIGHT_LOAD = [400, 800], HEAVY_LOAD = [450, 900], APPL_LOAD = [450, 900];
+  /* unsure runs from the light fee up to the heavy fee */
+  var LOADS = { house: LIGHT_LOAD, furn: LIGHT_LOAD, yard: LIGHT_LOAD, light: LIGHT_LOAD, appl: APPL_LOAD, heavy: HEAVY_LOAD, unsure: LIGHT_LOAD };
+  var LOAD_NOTE = {
+    heavy: 'Weight and disposal can change the price of a heavy load. ',
+    unsure: 'The range runs from our light to our heavy load fee, depending on what is in the load. Weight or special disposal can raise the price above this range. '
+  };
   var STAIR_FEE = 30; /* once per job, however many items or flights */
   var MIN_JOB = 125;  /* minimum job charge: the starting estimate for ONE unlisted item on its own, only when the customer says it is ordinary */
   var HOME_MIN = 1000; /* minimum for a home / estate cleanout; the price depends on the home. Never a total, and not used by any other category. */
@@ -145,8 +152,12 @@
   function outOfArea() { return zipOk() && ZIPS.indexOf(s.zip) < 0 && !nearArea(); }
   function curbside() { return s.mode === 'item' && s.service === 'curb'; }
   function stairFee() { return kind() === 'price' && s.service === 'home' && (s.stairs === 'one' || s.stairs === 'more') ? STAIR_FEE : 0; }
-  /* The half and full prices for this type of debris, or nothing when it is quoted by job. */
-  function loadRate() { return LOADS[s.debris]; }
+  /* The load fee before stairs, lowest and highest. Size not known: half to full. Type not known: light to heavy. */
+  function loadPrice(size) {
+    var lo = LOADS[s.debris], hi = s.debris === 'unsure' ? HEAVY_LOAD : lo;
+    return { lo: size === 'full' ? lo[1] : lo[0], hi: size === 'half' ? hi[0] : hi[1] };
+  }
+  function loadText(size) { var p = loadPrice(size); return range(p.lo, p.hi); }
 
   function homeStart() { return s.est.scope !== PARTIAL; }
   /* Home size is optional and never changes the price. Once started it has to be entered or skipped. */
@@ -158,7 +169,7 @@
   /* price: show a figure. quote: no set price for the job. curb: item list, price to confirm. */
   function kind() {
     if (s.mode === 'estate') return 'estate';
-    if (s.mode === 'trailer') return loadRate() ? 'price' : 'quote';
+    if (s.mode === 'trailer') return 'price';
     if (aloneUnlisted() && s.otherType !== 'ordinary') return 'quote';
     return curbside() ? 'curb' : 'price';
   }
@@ -167,9 +178,8 @@
   function estimate() {
     var lo = 0, hi = 0, from = false;
     if (s.mode === 'trailer') {
-      var L = loadRate();
-      lo = s.load === 'full' ? L[1] : L[0];
-      hi = s.load === 'half' ? L[0] : L[1];
+      var p = loadPrice(s.load);
+      lo = p.lo; hi = p.hi;
     } else if (aloneUnlisted()) {
       lo = hi = MIN_JOB; from = true;
     } else {
@@ -259,8 +269,7 @@
       h += line('Stairs', '<i class="dk">' + STAIRS[s.stairs] + '</i>') + line('Home size', '<i class="dk">' + homeText() + '</i>');
     }
     if (s.mode === 'trailer') {
-      var L = loadRate();
-      h += line(LOAD[s.load] + ' <small>Debris type: ' + DEBRIS[s.debris].t + '</small>', L ? fig(s.load === 'half' ? money(L[0]) : s.load === 'full' ? money(L[1]) : range(L[0], L[1])) : tbc('Quote'));
+      h += line(LOAD[s.load] + ' <small>Debris type: ' + DEBRIS[s.debris].t + '</small>', fig(loadText(s.load)));
     }
     if (s.mode === 'item') {
       selected().forEach(function (x) {
@@ -334,12 +343,11 @@
     return h;
   }
   function loadPicker(first) {
-    var L = loadRate(), d = s.debris && DEBRIS[s.debris];
     return group('Load size', toggle('eq-pill', 'load', 'half', s.load === 'half', LOAD.half) + toggle('eq-pill', 'load', 'full', s.load === 'full', LOAD.full)
       + toggle('eq-pill', 'load', 'unsure', s.load === 'unsure', 'Not sure'), '', first)
       + group('Type of debris', Object.keys(DEBRIS).map(function (k) { return toggle('eq-pill', 'debris', k, s.debris === k, DEBRIS[k].t + (DEBRIS[k].d ? ': ' + DEBRIS[k].d : '')); }).join(''))
-      + '<p class="eq-help eq-sub">' + (!d ? 'The price depends on the type of debris.'
-        : '<b>' + d.t + ':</b> ' + (L ? 'half trailer ' + money(L[0]) + ', full trailer ' + money(L[1]) + '. The price depends on the type of debris.' : 'priced by quote. We will confirm before we start.')) + '</p>';
+      + '<p class="eq-help eq-sub">' + (!s.debris ? 'The price depends on the type of debris.'
+        : '<b>' + DEBRIS[s.debris].t + ':</b> half trailer ' + loadText('half') + ', full trailer ' + loadText('full') + '. ' + (LOAD_NOTE[s.debris] || 'The price depends on the type of debris.')) + '</p>';
   }
   function homeSize() {
     var m = s.home.mode;
@@ -368,7 +376,7 @@
       e = estimate();
       var varies = s.mode === 'item' && selected().some(function (x) { return x.i.from || x.i.lo !== x.i.hi; });
       h += '<h3 class="eq-res-label" tabindex="-1">Your instant estimate<span class="eq-num' + (e.length > 5 ? ' long' : '') + '">' + e + '</span></h3><div class="eq-lines">' + jobLines() + line('Estimate', fig(e), 'total') + '</div>' + compareBox() + chips()
-        + '<p class="eq-fine">' + (mixedUnlisted() ? 'The figure does not include ' + esc(s.otherText.trim()) + ', which needs a quote. ' : '') + (aloneUnlisted() ? 'Heavy items, unusual handling and special disposal are quoted by job. ' : '') + (outOfArea() ? 'Travel is not included in the figure. ' : '') + (varies ? 'Price varies with the size of the item. ' : '') + (s.mode === 'trailer' ? 'We confirm the load size, and any special-disposal charge, with you first. ' : '') + FINE + '</p>';
+        + '<p class="eq-fine">' + (mixedUnlisted() ? 'The figure does not include ' + esc(s.otherText.trim()) + ', which needs a quote. ' : '') + (aloneUnlisted() ? 'Heavy items, unusual handling and special disposal are quoted by job. ' : '') + (outOfArea() ? 'Travel is not included in the figure. ' : '') + (varies ? 'Price varies with the size of the item. ' : '') + (s.mode === 'trailer' ? (LOAD_NOTE[s.debris] || '') + 'We confirm the load size, and any special-disposal charge, with you first. ' : '') + FINE + '</p>';
     } else if (k === 'estate') {
       h += homeStart()
         ? '<h3 class="eq-res-label" tabindex="-1">Home cleanouts start at<span class="eq-num">' + money(HOME_MIN) + '</span></h3><p class="eq-fine">' + money(HOME_MIN) + ' is our minimum for a home or estate cleanout, not a total or a guaranteed price. Your price depends on the home.</p>'
